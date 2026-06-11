@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WC26 Pick'em — Friends League</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f5f5f4; color: #1c1917; }
+  .hdr { background: #0c1f15; padding: 18px 16px 12px; position: sticky; top: 0; z-index: 10; }
+  .wrap { max-width: 680px; margin: 0 auto; }
+  .title { color: #fef9c3; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em; font-size: 20px; }
+  .sub { color: #86efac; font-size: 12px; font-weight: 500; margin-top: 2px; }
+  .tabs { display: flex; gap: 6px; margin-top: 12px; }
+  .tabs button { flex: 1; border: none; border-radius: 8px; padding: 8px 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer; background: #1e4030; color: #86efac; }
+  .tabs button.on { background: #fef9c3; color: #0c1f15; }
+  .main { max-width: 680px; margin: 0 auto; padding: 20px 16px 64px; }
+  .note { font-size: 14px; color: #57534e; margin-bottom: 16px; line-height: 1.45; }
+  .daybar { display: flex; align-items: center; gap: 10px; margin: 18px 0 8px; }
+  .daytag { font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; background: #14532d; color: #fef9c3; padding: 4px 10px; border-radius: 5px; }
+  .daytag.amber { background: #78350f; color: #fef3c7; }
+  .dayline { flex: 1; height: 1px; background: #d6d3d1; }
+  .daypts { font-size: 11px; font-weight: 900; background: #fef3c7; color: #b45309; padding: 2px 8px; border-radius: 99px; }
+  .daysub { font-size: 11px; font-weight: 600; color: #78716c; }
+  .card { background: #fff; border-radius: 12px; padding: 12px; margin-bottom: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+  .card.tbd { background: #e7e5e4; border: 2px dashed #d6d3d1; box-shadow: none; display: flex; justify-content: space-between; align-items: center; }
+  .meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 11px; font-weight: 700; color: #a8a29e; }
+  .ok { color: #16a34a; } .bad { color: #dc2626; } .lockc { color: #78350f; }
+  .row { display: flex; gap: 8px; }
+  .pick { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 8px; padding: 9px 6px; font-size: 13px; font-weight: 600; cursor: pointer; background: #fff; color: #1c1917; border: 2px solid #d6d3d1; transition: all .15s; min-width: 0; }
+  .pick span.nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pick .fl { font-size: 18px; line-height: 1; }
+  .pick.sel { background: #14532d; color: #fef9c3; border-color: #14532d; }
+  .pick.win { background: #166534; color: #fef9c3; border-color: #22c55e; }
+  .pick.lose { background: #7f1d1d; color: #fef9c3; border-color: #dc2626; }
+  .pick:disabled { cursor: default; }
+  .pick.dim { opacity: 0.45; }
+  .confirm { display: flex; align-items: center; gap: 8px; margin-top: 8px; background: #fef3c7; border: 1px solid #f59e0b; border-radius: 8px; padding: 8px; }
+  .confirm span { flex: 1; font-size: 12px; font-weight: 600; color: #78350f; }
+  .btn { border: none; border-radius: 7px; padding: 7px 11px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .btn.green { background: #14532d; color: #fef9c3; text-transform: uppercase; letter-spacing: 0.03em; }
+  .btn.ghost { background: #fff; color: #57534e; border: 1px solid #d6d3d1; }
+  .btn.big { padding: 11px 20px; font-size: 14px; }
+  .btn.outline { background: #fff; color: #14532d; border: 2px solid #14532d; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+  .gcard { background: #fff; border-radius: 12px; padding: 14px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+  .gname { font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.15em; color: #14532d; margin-bottom: 10px; }
+  .trow { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; font-size: 14px; font-weight: 600; }
+  .trow .fl { font-size: 22px; line-height: 1; }
+  .panel { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+  .panel h3 { font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; color: #14532d; margin-bottom: 8px; }
+  .panel p { font-size: 13px; color: #57534e; line-height: 1.5; margin-bottom: 10px; }
+  textarea { width: 100%; border: 2px solid #d6d3d1; border-radius: 8px; padding: 10px; font-size: 12px; font-family: ui-monospace, monospace; min-height: 70px; resize: vertical; color: #1c1917; }
+  input[type=text] { width: 100%; border: 2px solid #d6d3d1; border-radius: 8px; padding: 11px 12px; font-size: 16px; color: #1c1917; }
+  select { border: 2px solid #d6d3d1; border-radius: 8px; padding: 8px 6px; font-size: 13px; font-weight: 600; background: #fff; color: #1c1917; flex: 1; min-width: 0; }
+  .lb { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 12px; padding: 13px; margin-bottom: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); border: 2px solid transparent; }
+  .lb.lead { background: #fef3c7; border-color: #f59e0b; }
+  .lb .rank { width: 30px; text-align: center; font-weight: 900; font-size: 17px; color: #a8a29e; }
+  .lb .nm { flex: 1; min-width: 0; } .lb .nm b { font-size: 14px; display: block; } .lb .nm small { font-size: 11px; color: #78716c; }
+  .lb .pts { text-align: right; } .lb .pts b { font-size: 20px; font-weight: 900; color: #14532d; display: block; } .lb .pts small { font-size: 11px; color: #a8a29e; }
+  .joinbox { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: #0c1f15; }
+  .jcard { background: #fafaf9; border-radius: 16px; padding: 24px; width: 100%; max-width: 420px; }
+  .jhero { text-align: center; margin-bottom: 26px; }
+  .jhero .ball { font-size: 48px; }
+  .jhero h1 { color: #fef9c3; font-size: 28px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; margin-top: 8px; }
+  .jhero p { color: #86efac; font-size: 12px; text-transform: uppercase; letter-spacing: 0.25em; font-weight: 500; margin-top: 4px; }
+  .lbl { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: #57534e; margin-bottom: 7px; }
+  .hint { font-size: 12px; color: #a8a29e; margin-top: 14px; line-height: 1.5; }
+  .switch { background: none; border: 1px solid #1e4030; color: #86efac; border-radius: 99px; padding: 5px 12px; font-size: 11px; font-weight: 600; cursor: pointer; }
+  .flash { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #14532d; color: #fef9c3; font-size: 13px; font-weight: 700; padding: 10px 18px; border-radius: 99px; box-shadow: 0 4px 14px rgba(0,0,0,0.25); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 50; }
+  .flash.show { opacity: 1; }
+  .warn { background: #fef3c7; border: 2px solid #f59e0b; border-radius: 12px; padding: 12px 14px; font-size: 13px; font-weight: 600; color: #78350f; margin-bottom: 14px; line-height: 1.45; }
+  .kosel { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .kosel .vs { font-size: 11px; font-weight: 900; color: #a8a29e; }
+  details { margin-bottom: 14px; }
+  summary { cursor: pointer; font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; color: #14532d; padding: 14px 16px; background: #fff; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); list-style: none; display: flex; justify-content: space-between; align-items: center; }
+  summary::after { content: "▾"; color: #a8a29e; }
+  details[open] summary::after { content: "▴"; }
+  details .inner { padding-top: 10px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="flash" id="flash"></div>
+<script>
+"use strict";
+// ================= DATA =================
+const TEAMS = {
+  MEX:["Mexico","🇲🇽"], RSA:["South Africa","🇿🇦"], KOR:["South Korea","🇰🇷"], CZE:["Czechia","🇨🇿"],
+  CAN:["Canada","🇨🇦"], BIH:["Bosnia & Herz.","🇧🇦"], QAT:["Qatar","🇶🇦"], SUI:["Switzerland","🇨🇭"],
+  BRA:["Brazil","🇧🇷"], MAR:["Morocco","🇲🇦"], HAI:["Haiti","🇭🇹"], SCO:["Scotland","🏴󠁧󠁢󠁳󠁣󠁴󠁿"],
+  USA:["United States","🇺🇸"], PAR:["Paraguay","🇵🇾"], AUS:["Australia","🇦🇺"], TUR:["Türkiye","🇹🇷"],
+  GER:["Germany","🇩🇪"], CUW:["Curaçao","🇨🇼"], CIV:["Ivory Coast","🇨🇮"], ECU:["Ecuador","🇪🇨"],
+  NED:["Netherlands","🇳🇱"], JPN:["Japan","🇯🇵"], SWE:["Sweden","🇸🇪"], TUN:["Tunisia","🇹🇳"],
+  BEL:["Belgium","🇧🇪"], EGY:["Egypt","🇪🇬"], IRN:["Iran","🇮🇷"], NZL:["New Zealand","🇳🇿"],
+  ESP:["Spain","🇪🇸"], CPV:["Cape Verde","🇨🇻"], KSA:["Saudi Arabia","🇸🇦"], URU:["Uruguay","🇺🇾"],
+  FRA:["France","🇫🇷"], SEN:["Senegal","🇸🇳"], IRQ:["Iraq","🇮🇶"], NOR:["Norway","🇳🇴"],
+  ARG:["Argentina","🇦🇷"], ALG:["Algeria","🇩🇿"], AUT:["Austria","🇦🇹"], JOR:["Jordan","🇯🇴"],
+  POR:["Portugal","🇵🇹"], COD:["DR Congo","🇨🇩"], UZB:["Uzbekistan","🇺🇿"], COL:["Colombia","🇨🇴"],
+  ENG:["England","🏴󠁧󠁢󠁥󠁮󠁧󠁿"], CRO:["Croatia","🇭🇷"], GHA:["Ghana","🇬🇭"], PAN:["Panama","🇵🇦"]
+};
+const tn = c => TEAMS[c][0], tf = c => TEAMS[c][1];
+const GROUPS = { A:["MEX","KOR","CZE","RSA"], B:["CAN","SUI","BIH","QAT"], C:["BRA","MAR","SCO","HAI"],
+  D:["USA","TUR","PAR","AUS"], E:["GER","ECU","CIV","CUW"], F:["NED","JPN","SWE","TUN"],
+  G:["BEL","IRN","EGY","NZL"], H:["ESP","URU","KSA","CPV"], I:["FRA","NOR","SEN","IRQ"],
+  J:["ARG","AUT","ALG","JOR"], K:["POR","COL","UZB","COD"], L:["ENG","CRO","GHA","PAN"] };
+const RAW = [
+  ["Jun 11","A","MEX","RSA"],["Jun 11","A","KOR","CZE"],["Jun 12","B","CAN","BIH"],["Jun 12","D","USA","PAR"],
+  ["Jun 13","C","BRA","MAR"],["Jun 13","D","AUS","TUR"],["Jun 13","C","HAI","SCO"],["Jun 13","B","QAT","SUI"],
+  ["Jun 14","E","GER","CUW"],["Jun 14","E","CIV","ECU"],["Jun 14","F","NED","JPN"],["Jun 14","F","SWE","TUN"],
+  ["Jun 15","H","ESP","CPV"],["Jun 15","G","BEL","EGY"],["Jun 15","H","KSA","URU"],["Jun 15","G","IRN","NZL"],
+  ["Jun 16","I","FRA","SEN"],["Jun 16","I","IRQ","NOR"],["Jun 16","J","ARG","ALG"],["Jun 16","J","AUT","JOR"],
+  ["Jun 17","K","POR","COD"],["Jun 17","L","ENG","CRO"],["Jun 17","L","GHA","PAN"],["Jun 17","K","UZB","COL"],
+  ["Jun 18","A","CZE","RSA"],["Jun 18","B","SUI","BIH"],["Jun 18","B","CAN","QAT"],["Jun 18","A","MEX","KOR"],
+  ["Jun 19","D","USA","AUS"],["Jun 19","C","SCO","MAR"],["Jun 19","C","BRA","HAI"],["Jun 19","D","TUR","PAR"],
+  ["Jun 20","F","NED","SWE"],["Jun 20","E","GER","CIV"],["Jun 20","E","ECU","CUW"],["Jun 20","F","TUN","JPN"],
+  ["Jun 21","H","ESP","KSA"],["Jun 21","G","BEL","IRN"],["Jun 21","H","URU","CPV"],["Jun 21","G","NZL","EGY"],
+  ["Jun 22","J","ARG","AUT"],["Jun 22","I","FRA","IRQ"],["Jun 22","I","NOR","SEN"],["Jun 22","J","JOR","ALG"],
+  ["Jun 23","K","POR","UZB"],["Jun 23","L","ENG","GHA"],["Jun 23","L","PAN","CRO"],["Jun 23","K","COL","COD"],
+  ["Jun 24","B","CAN","SUI"],["Jun 24","B","BIH","QAT"],["Jun 24","C","SCO","BRA"],["Jun 24","C","MAR","HAI"],
+  ["Jun 24","A","MEX","CZE"],["Jun 24","A","KOR","RSA"],["Jun 25","E","ECU","GER"],["Jun 25","E","CUW","CIV"],
+  ["Jun 25","F","TUN","NED"],["Jun 25","F","JPN","SWE"],["Jun 25","D","USA","TUR"],["Jun 25","D","PAR","AUS"],
+  ["Jun 26","I","NOR","FRA"],["Jun 26","I","SEN","IRQ"],["Jun 26","G","NZL","BEL"],["Jun 26","G","EGY","IRN"],
+  ["Jun 26","H","URU","ESP"],["Jun 26","H","CPV","KSA"],["Jun 27","L","PAN","ENG"],["Jun 27","L","CRO","GHA"],
+  ["Jun 27","K","COL","POR"],["Jun 27","K","COD","UZB"],["Jun 27","J","JOR","ARG"],["Jun 27","J","ALG","AUT"]
+];
+const MATCHES = RAW.map((r,i)=>({id:"m"+String(i+1).padStart(2,"0"),date:r[0],group:r[1],home:r[2],away:r[3]}));
+const DATES = [...new Set(MATCHES.map(m=>m.date))];
+const KO_ROUNDS = [
+  {id:"R32",label:"Round of 32",dates:"Jun 28 – Jul 3",count:16,pts:2},
+  {id:"R16",label:"Round of 16",dates:"Jul 4 – 7",count:8,pts:3},
+  {id:"QF",label:"Quarter-finals",dates:"Jul 9 – 11",count:4,pts:5},
+  {id:"SF",label:"Semi-finals",dates:"Jul 14 – 15",count:2,pts:7},
+  {id:"TP",label:"Third place",dates:"Jul 18 · Miami",count:1,pts:5},
+  {id:"F",label:"Final",dates:"Jul 19 · MetLife Stadium",count:1,pts:10}
+];
+const KO_MATCHES = KO_ROUNDS.flatMap(r=>Array.from({length:r.count},(_,i)=>({id:"k_"+r.id+"_"+(i+1),round:r.id,num:i+1,pts:r.pts})));
+const KO_PTS = Object.fromEntries(KO_MATCHES.map(m=>[m.id,m.pts]));
+const matchPoints = id => KO_PTS[id] || 1;
+const ALL_CODES = Object.keys(TEAMS).sort((a,b)=>tn(a).localeCompare(tn(b)));
+
+// ================= STATE & PERSISTENCE =================
+let S = { me:null, picks:{}, results:{}, ko:{}, players:{} }; // players: slug -> {n, p}
+let tab = "matches", pendId = null, pendChoice = null, storageOK = true;
+try { localStorage.setItem("__t","1"); localStorage.removeItem("__t"); } catch(e) { storageOK = false; }
+function save(){ if(!storageOK) return; try{ localStorage.setItem("wc26", JSON.stringify(S)); }catch(e){} }
+function load(){ if(!storageOK) return; try{ const v = localStorage.getItem("wc26"); if(v) S = Object.assign(S, JSON.parse(v)); }catch(e){} }
+load();
+
+const slug = n => n.trim().toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"").slice(0,40) || "player";
+const enc = o => btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+const dec = s => JSON.parse(decodeURIComponent(escape(atob(s))));
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+
+function flash(msg){ const f = document.getElementById("flash"); f.textContent = msg; f.classList.add("show"); clearTimeout(f._t); f._t = setTimeout(()=>f.classList.remove("show"), 2200); }
+async function copyText(text, okMsg){
+  try { await navigator.clipboard.writeText(text); flash(okMsg); }
+  catch(e){ prompt("Copy this code:", text); }
+}
+
+// ================= ACTIONS =================
+window.join = function(name){
+  name = (name||"").trim(); if(!name) return;
+  S.me = name; save(); pendId = null; render();
+};
+window.switchPlayer = function(){ S.me = null; save(); render(); };
+window.setTab = function(t){ tab = t; pendId = null; render(); };
+
+window.tapPick = function(id, c){
+  if(S.results[id] || S.picks[id]) return;
+  if(pendId === id && pendChoice === c){ pendId = null; pendChoice = null; }
+  else { pendId = id; pendChoice = c; }
+  render();
+};
+window.lockPick = function(id){
+  if(pendId !== id || !pendChoice || S.picks[id]) return;
+  S.picks[id] = pendChoice; pendId = null; pendChoice = null; save(); render();
+  flash("🔒 Locked in — no take-backs!");
+};
+window.cancelPick = function(){ pendId = null; pendChoice = null; render(); };
+
+window.setResult = function(id, c){
+  S.results[id] = (S.results[id] === c) ? undefined : c;
+  if(S.results[id] === undefined) delete S.results[id];
+  save(); render();
+};
+window.setKoTeam = function(id, side, code){
+  const e = S.ko[id] || {}; if(code) e[side] = code; else delete e[side];
+  if(e.home || e.away) S.ko[id] = e; else delete S.ko[id];
+  save(); render();
+};
+
+window.copyMyCode = function(){
+  if(!S.me) return;
+  copyText("WC26P." + enc({n:S.me, p:S.picks}), "Pick code copied — paste it in your group chat!");
+};
+window.copyLeagueCode = function(){
+  const ps = Object.values(S.players).map(pl=>({n:pl.n, p:pl.p}));
+  if(S.me) ps.push({n:S.me, p:S.picks});
+  copyText("WC26L." + enc({r:S.results, k:S.ko, ps:ps}), "League code copied — paste it in your group chat!");
+};
+window.importCodes = function(){
+  const raw = document.getElementById("importBox").value.trim();
+  if(!raw){ flash("Paste at least one code first"); return; }
+  const tokens = raw.split(/\s+/).filter(t=>t.includes("WC26"));
+  let nP = 0, nL = 0, bad = 0;
+  for(const t of tokens){
+    try{
+      const i = t.indexOf("WC26P."), j = t.indexOf("WC26L.");
+      if(i >= 0){
+        const d = dec(t.slice(i+6));
+        if(!d.n) throw 0;
+        if(slug(d.n) === slug(S.me||"")) { continue; } // that's me — my picks stay mine
+        S.players[slug(d.n)] = { n:d.n, p:d.p||{} }; nP++;
+      } else if(j >= 0){
+        const d = dec(t.slice(j+6));
+        S.results = d.r || S.results; S.ko = d.k || S.ko;
+        (d.ps||[]).forEach(pl=>{ if(pl.n && slug(pl.n) !== slug(S.me||"")) S.players[slug(pl.n)] = {n:pl.n, p:pl.p||{}}; });
+        nL++;
+      }
+    }catch(e){ bad++; }
+  }
+  save(); render();
+  flash(nP+nL ? `Imported ${nP} pick code${nP===1?"":"s"}${nL?` + ${nL} league update${nL===1?"":"s"}`:""}${bad?` (${bad} unreadable)`:""}` : "No valid codes found — make sure the whole code was pasted");
+};
+window.removePlayer = function(sl){ delete S.players[sl]; save(); render(); };
+
+// ================= RENDER HELPERS =================
+function pickBtn(id, c, label, flag, my, pend, res){
+  const sel = my === c || pend === c;
+  let cls = "pick" + (res ? (my===c ? (my===res?" win":" lose") : " dim") : sel ? " sel" : "");
+  const dis = !!res || !!my;
+  return `<button class="${cls}" ${dis?"disabled":""} onclick="tapPick('${id}','${c}')">${flag?`<span class="fl">${flag}</span>`:""}<span class="nm">${esc(label)}</span></button>`;
+}
+function confirmBar(id, label){
+  return `<div class="confirm"><span>Picking <b>${esc(label)}</b> — final, no changing your mind!</span>
+    <button class="btn ghost" onclick="cancelPick()">Cancel</button>
+    <button class="btn green" onclick="lockPick('${id}')">🔒 Lock it in</button></div>`;
+}
+function choiceLabel(m, c){ return c==="D" ? "Draw" : tn(c==="H"?m.home:m.away); }
+
+function groupMatchCard(m, scorer){
+  const res = S.results[m.id], my = S.picks[m.id], pend = pendId===m.id ? pendChoice : null;
+  if(scorer){
+    const b = c => `<button class="pick${S.results[m.id]===c?" sel":""}" onclick="setResult('${m.id}','${c}')">${c==="D"?"":`<span class="fl">${tf(c==="H"?m.home:m.away)}</span>`}<span class="nm">${c==="D"?"Draw":esc(tn(c==="H"?m.home:m.away))}</span></button>`;
+    return `<div class="card"><div class="meta"><span>GROUP ${m.group}</span></div><div class="row">${b("H")}${b("D")}${b("A")}</div></div>`;
+  }
+  let status = "";
+  if(res) status = `<span class="${my===res?"ok":my?"bad":""}">${my===res?"✓ +1 pt":my?"✗ missed":"no pick"} · final: ${esc(choiceLabel(m,res))}</span>`;
+  else if(my) status = `<span class="lockc">🔒 Locked: ${esc(choiceLabel(m,my))}</span>`;
+  return `<div class="card"><div class="meta"><span>GROUP ${m.group}</span>${status}</div>
+    <div class="row">${pickBtn(m.id,"H",tn(m.home),tf(m.home),my,pend,res)}${pickBtn(m.id,"D","Draw","",my,pend,res)}${pickBtn(m.id,"A",tn(m.away),tf(m.away),my,pend,res)}</div>
+    ${pend && !my && !res ? confirmBar(m.id, choiceLabel(m,pend)) : ""}</div>`;
+}
+
+function koMatchCard(m, round, scorer){
+  const t = S.ko[m.id] || {}, ready = t.home && t.away;
+  const res = S.results[m.id], my = S.picks[m.id], pend = pendId===m.id ? pendChoice : null;
+  const gameLbl = round.count > 1 ? `GAME ${m.num}` : round.label.toUpperCase();
+  if(scorer){
+    const sel = side => `<select onchange="setKoTeam('${m.id}','${side}',this.value)">
+      <option value="">${side==="home"?"Team 1…":"Team 2…"}</option>
+      ${ALL_CODES.map(c=>`<option value="${c}" ${t[side]===c?"selected":""}>${tf(c)} ${esc(tn(c))}</option>`).join("")}</select>`;
+    const winBtns = ready ? `<div class="row">
+      <button class="pick${res==="H"?" sel":""}" onclick="setResult('${m.id}','H')"><span class="fl">${tf(t.home)}</span><span class="nm">${esc(tn(t.home))} won</span></button>
+      <button class="pick${res==="A"?" sel":""}" onclick="setResult('${m.id}','A')"><span class="fl">${tf(t.away)}</span><span class="nm">${esc(tn(t.away))} won</span></button></div>` : "";
+    return `<div class="card"><div class="meta"><span>${gameLbl}</span></div>
+      <div class="kosel">${sel("home")}<span class="vs">VS</span>${sel("away")}</div>${winBtns}</div>`;
+  }
+  if(!ready) return `<div class="card tbd"><span class="meta" style="margin:0">${gameLbl}</span><span style="font-size:13px;font-weight:600;color:#a8a29e">Teams TBD</span></div>`;
+  let status = "";
+  if(res) status = `<span class="${my===res?"ok":my?"bad":""}">${my===res?`✓ +${m.pts} pts`:my?"✗ missed":"no pick"} · winner: ${esc(tn(res==="H"?t.home:t.away))}</span>`;
+  else if(my) status = `<span class="lockc">🔒 Locked: ${esc(tn(my==="H"?t.home:t.away))}</span>`;
+  return `<div class="card"><div class="meta"><span>${gameLbl}</span>${status}</div>
+    <div class="row">${pickBtn(m.id,"H",tn(t.home),tf(t.home),my,pend,res)}${pickBtn(m.id,"A",tn(t.away),tf(t.away),my,pend,res)}</div>
+    ${pend && !my && !res ? confirmBar(m.id, tn(pend==="H"?t.home:t.away)) : ""}</div>`;
+}
+
+function leaderboard(){
+  const rows = Object.values(S.players).map(pl=>({n:pl.n, p:pl.p, me:false}));
+  if(S.me) rows.push({n:S.me, p:S.picks, me:true});
+  const scored = rows.map(r=>{
+    let pts = 0;
+    for(const [mid,res] of Object.entries(S.results)) if(r.p[mid] === res) pts += matchPoints(mid);
+    return {...r, pts, made:Object.keys(r.p).length};
+  }).sort((a,b)=>b.pts-a.pts || b.made-a.made || a.n.localeCompare(b.n));
+  if(!scored.length) return `<p class="note">No players yet — import pick codes below.</p>`;
+  return scored.map((r,i)=>{
+    const lead = i===0 && r.pts>0;
+    return `<div class="lb${lead?" lead":""}"><span class="rank">${lead?"🏆":i+1}</span>
+      <span class="nm"><b>${esc(r.n)}${r.me?" (you)":""}</b><small>${r.made} picks made${r.me?"":` · <a href="#" onclick="removePlayer('${slug(r.n)}');return false" style="color:#a8a29e">remove</a>`}</small></span>
+      <span class="pts"><b>${r.pts}</b><small>pts</small></span></div>`;
+  }).join("");
+}
+
+// ================= VIEWS =================
+function render(){
+  const app = document.getElementById("app");
+  if(!S.me){
+    app.innerHTML = `<div class="joinbox"><div style="width:100%;max-width:420px">
+      <div class="jhero"><div class="ball">⚽</div><h1>World Cup 2026</h1><p>Friends Pick'em · No account needed</p></div>
+      <div class="jcard">
+        <label class="lbl">Who's picking?</label>
+        <div style="display:flex;gap:8px">
+          <input type="text" id="nameIn" placeholder="Your name" onkeydown="if(event.key==='Enter')join(this.value)">
+          <button class="btn green big" onclick="join(document.getElementById('nameIn').value)">Play</button>
+        </div>
+        ${storageOK ? "" : `<p class="hint" style="color:#b45309;font-weight:600">⚠️ Your browser is blocking local saving (private mode?). Picks will only last this session — copy your pick code before closing!</p>`}
+        <p class="hint">Your picks save on this device. To join the league, lock in your picks, then tap <b>Copy my pick code</b> in the League tab and paste it into the group chat.</p>
+      </div></div></div>`;
+    return;
+  }
+  const myCount = Object.keys(S.picks).filter(k=>k[0]==="m").length;
+  const tabsArr = [["matches","Group Picks"],["ko","Knockouts"],["teams","Teams"],["league","League"]];
+  let body = "";
+
+  if(tab === "matches"){
+    body = `<p class="note">Tap your pick, then hit <b>Lock it in</b> to make it official. Locked picks are <b>permanent</b> — no take-backs.</p>` +
+      DATES.map(d=>`<div class="daybar"><span class="daytag">${d}</span><div class="dayline"></div></div>` +
+        MATCHES.filter(m=>m.date===d).map(m=>groupMatchCard(m,false)).join("")).join("");
+  }
+  else if(tab === "ko"){
+    body = `<p class="note">Knockout matchups appear once your scorekeeper sets them (bracket is decided after June 27) and shares a league code. Bigger games, bigger points.</p>` +
+      KO_ROUNDS.map(r=>`<div class="daybar"><span class="daytag">${r.label}</span><span class="daysub">${r.dates}</span><div class="dayline"></div><span class="daypts">${r.pts} pts</span></div>` +
+        KO_MATCHES.filter(m=>m.round===r.id).map(m=>koMatchCard(m,r,false)).join("")).join("");
+  }
+  else if(tab === "teams"){
+    body = `<div class="grid">` + Object.entries(GROUPS).map(([g,codes])=>
+      `<div class="gcard"><div class="gname">Group ${g}</div>` +
+      codes.map(c=>`<div class="trow"><span class="fl">${tf(c)}</span>${esc(tn(c))}</div>`).join("") + `</div>`).join("") + `</div>`;
+  }
+  else if(tab === "league"){
+    body = `
+      <div class="panel"><h3>📣 Share your picks</h3>
+        <p>Copy your pick code and paste it into the group chat. Whoever runs the league imports everyone's codes to build the leaderboard.</p>
+        <button class="btn green big" onclick="copyMyCode()">Copy my pick code</button></div>
+      <div class="panel"><h3>📥 Import codes</h3>
+        <p>Paste pick codes from friends and/or a league code from the scorekeeper (several at once is fine — one per line or all together).</p>
+        <textarea id="importBox" placeholder="WC26P.eyJuIjo... WC26L.eyJyIjo..."></textarea>
+        <div style="margin-top:8px"><button class="btn green big" onclick="importCodes()">Import</button></div></div>
+      <div class="panel"><h3>🏆 Standings</h3>
+        <p>Group games: 1 pt · R32: 2 · R16: 3 · QF: 5 · SF: 7 · 3rd place: 5 · Final: 10. ${Object.keys(S.results).length} games scored.</p>
+        ${leaderboard()}</div>
+      <details><summary>🧮 Scorekeeper tools</summary><div class="inner">
+        <div class="warn">For whoever runs the league: import everyone's pick codes above, enter real results below (this locks that game), set knockout matchups as they're decided — then tap <b>Copy league code</b> and paste it in the chat so everyone's app updates.</div>
+        <button class="btn outline big" onclick="copyLeagueCode()" style="margin-bottom:14px">Copy league code (results + bracket + standings)</button>
+        ${DATES.map(d=>`<div class="daybar"><span class="daytag amber">${d}</span><div class="dayline"></div></div>` +
+          MATCHES.filter(m=>m.date===d).map(m=>groupMatchCard(m,true)).join("")).join("")}
+        ${KO_ROUNDS.map(r=>`<div class="daybar"><span class="daytag amber">${r.label}</span><span class="daysub">${r.dates}</span><div class="dayline"></div></div>` +
+          KO_MATCHES.filter(m=>m.round===r.id).map(m=>koMatchCard(m,r,true)).join("")).join("")}
+      </div></details>`;
+  }
+
+  app.innerHTML = `
+    <div class="hdr"><div class="wrap">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div><div class="title">⚽ WC26 Pick'em</div><div class="sub">${esc(S.me)} · ${myCount}/72 group picks</div></div>
+        <button class="switch" onclick="switchPlayer()">Switch player</button>
+      </div>
+      <div class="tabs">${tabsArr.map(([id,l])=>`<button class="${tab===id?"on":""}" onclick="setTab('${id}')">${l}</button>`).join("")}</div>
+    </div></div>
+    <div class="main">${storageOK ? "" : `<div class="warn">⚠️ Local saving is blocked in this browser — copy your pick code before closing this page!</div>`}${body}</div>`;
+}
+render();
+</script>
+</body>
+</html>
